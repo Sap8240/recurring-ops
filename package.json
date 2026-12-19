@@ -1,0 +1,25 @@
+{
+  "name": "recurring-ops",
+  "version": "1.0.0",
+  "description": "Google Sheets automation for recurring tasks: reminders, manager alerts and leadership escalation.",
+  "private": true,
+  "scripts": {
+    "test": "node src/tests.js",
+    "build:sheets": "node sheets/build.js",
+    "test:sheets": "node sheets/build.js && node sheets/test-local.js"
+  },
+  "engines": {
+    "node": ">=18"
+  },
+  "author": "Saptarshi Kayal",
+  "license": "MIT",
+  "keywords": [
+    "task-tracking",
+    "automation",
+    "escalation",
+    "sla",
+    "google-apps-script",
+    "google-sheets",
+    "operations"
+  ]
+}
