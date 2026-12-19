@@ -46,11 +46,11 @@ Setup does the following:
 
 **Recurring Ops → Run the test cases** runs all the tests automatically (these 8 plus 2 extra) and writes 78 checks to the **Tests** tab. They run on a separate copy of the data, so your live data isn't touched.
 
-## The public demo
+## Demo mode
 
 **Recurring Ops → ▶ Start / restart the demo** fills the Sheet with made-up people and a 4-day history, sets email to `Simulate`, and adds a **Start here** tab with a guided tour. **■ Stop background automation** removes the triggers.
 
-The public demo Sheet uses [`dist/appsscript.demo.json`](dist/appsscript.demo.json), which leaves out the permission to send email and limits the script to its own Sheet.
+If you share a demo copy with other people, use [`dist/appsscript.demo.json`](dist/appsscript.demo.json) as its manifest. It leaves out the permission to send email and limits the script to its own Sheet.
 
 ## Going live / real emails
 

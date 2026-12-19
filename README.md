@@ -13,14 +13,6 @@ Teams run on recurring work: daily updates, weekly reports, monthly portal tasks
 
 There is no server to run and no app to install. You need a Google account and one pasted script.
 
-## Try the demo (5 minutes)
-
-**[Make your own copy of the demo Sheet](https://docs.google.com/spreadsheets/d/1RU87GrbiXHU2WjaIId1Ze4XsTPfXqlm1dvfiliuEWJg/copy)** on a computer, then follow its **Start here** tab. You complete a task as an employee, acknowledge an alert as the manager, and fast-forward time to watch a missed task escalate.
-
-- Just looking, or on a phone? **[View the demo](https://docs.google.com/spreadsheets/d/1RU87GrbiXHU2WjaIId1Ze4XsTPfXqlm1dvfiliuEWJg/edit)**. The menu that runs it only appears on a computer.
-- Everyone in the demo is made up, and it never sends email: it does not ask for that permission. Messages go to its **Email Log** tab instead.
-- Google shows an "unverified" warning because the script in your copy belongs to you. It asks to work with that one Sheet, show its menus and run in the background.
-
 ## Set it up (about 5 minutes)
 
 1. Create a new Google Sheet and open **Extensions → Apps Script**.
