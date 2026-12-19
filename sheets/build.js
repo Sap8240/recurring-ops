@@ -71,4 +71,12 @@ fs.writeFileSync(path.join(OUT, 'appsscript.json'), JSON.stringify({
   exceptionLogging: 'STACKDRIVER',
   runtimeVersion: 'V8',
 }, null, 2) + '\n');
+// Manifest for the public demo: it can only touch its own Sheet and has no permission to send email.
+fs.writeFileSync(path.join(OUT, 'appsscript.demo.json'), JSON.stringify({
+  timeZone: 'Asia/Kolkata',
+  dependencies: {},
+  oauthScopes: ['spreadsheets.currentonly', 'script.container.ui', 'script.scriptapp'].map((s) => 'https://www.googleapis.com/auth/' + s),
+  exceptionLogging: 'STACKDRIVER',
+  runtimeVersion: 'V8',
+}, null, 2) + '\n');
 console.log(`Built sheets/dist/RecurringOps.gs (${(bundle.length / 1024).toFixed(1)} KB, ${bundle.split('\n').length} lines)`);

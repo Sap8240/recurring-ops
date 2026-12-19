@@ -467,5 +467,41 @@ check(dataRows('Completions').length >= 8 && dataRows('Run Log').length >= 10, '
 check(rows(M).some((r) => /^👤/.test(String(r[10]))) && rows(M).filter((r) => /Acknowledged/.test(String(r[4]))).length >= 2, 'Manager tab shows owners and acknowledgements');
 setSetting('Email delivery', 'Simulate');
 
+section('One-click demo for visitors');
+setSetting('Email delivery', 'Send');
+G.menuStartDemo();
+check(T.ss.getSheets()[0].getName() === 'Start here', 'Start here is the first tab');
+check(dataRows('Settings').find((r) => r[0] === 'Email delivery')[1] === 'Simulate', 'email sending is switched off');
+check(!T.ss.getSheets().some((s) => rows(s.getName()).some((r) => r.some((v) => /@(?!example\.com)[\w.-]+\.\w+/.test(String(v))))), 'only @example.com addresses anywhere in the Sheet');
+check(T.triggers.length === 2, 'triggers installed once');
+const tourA = findRow('My Tasks · A', (r) => r[0] === 'Daily Operations Update' && r[9]);
+sheet('My Tasks · A').getRange(tourA, 6).setValue('Tour update');
+tick('My Tasks · A', tourA, 8);
+check(dataRows('Completions').some((r) => r[6] === 'Tour update'), 'tour step 3: A’s update is recorded');
+const payRow = () => findRow('My Tasks · D', (r) => r[0] === 'Payment Reconciliation' && String(r[9]).startsWith('T7@'));
+sheet('My Tasks · D').getRange(payRow(), 6).setValue('PAY-24127');
+tick('My Tasks · D', payRow(), 8);
+check(/^✗/.test(String(rows('My Tasks · D')[payRow() - 1][8])), 'tour step 3: the used ticket is rejected: ' + rows('My Tasks · D')[payRow() - 1][8]);
+const nDone = dataRows('Completions').length;
+sheet('My Tasks · D').getRange(payRow(), 6).setValue('PAY-30001');
+tick('My Tasks · D', payRow(), 8);
+check(dataRows('Completions').length === nDone + 1, 'tour step 3: the new ticket is accepted');
+const alerted = () => rows(M).map((r, i) => [r, i + 1]).filter(([r]) => r[4] === 'Manager alerted' && r[11]);
+check(alerted().length === 2, `tour step 4: ${alerted().length} rows wait for the manager`);
+const ackRow = alerted()[0][1];
+sheet(M).getRange(ackRow, 7).setValue('Followed up with employee');
+tick(M, ackRow, 9);
+check(alerted().length === 1, 'tour step 4: one acknowledged, one left');
+const esc0 = mailRows().filter((r) => r[2] === 'escalation').length;
+let jumps = 0;
+while (jumps < 5 && mailRows().filter((r) => r[2] === 'escalation').length === esc0) { G.menuNextEvent(); jumps++; }
+check(mailRows().filter((r) => r[2] === 'escalation').length === esc0 + 1 && alerted().length === 0, `tour step 5: the ignored row escalated after ${jumps} jump(s)`);
+const mails0 = mailRows().length;
+G.menuRun(); G.menuRun();
+check(mailRows().length === mails0, 'tour step 6: running again logs nothing new');
+check(T.mails.length === sentBefore, 'the demo sent no email');
+G.menuStopDemo();
+check(T.triggers.length === 0, 'stop removes the triggers');
+
 console.log(`\n${passes} passed, ${failures} failed`);
 process.exit(failures ? 1 : 0);

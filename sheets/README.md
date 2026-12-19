@@ -29,7 +29,7 @@ Setup does the following:
 | **Task Master** | Admin | Recurring tasks: assignee, frequency, proof type, cutoff and first due date. To add a task, add a row; the ID is filled in automatically. |
 | **Employees / Settings** | Admin | People, emails, SLA times, working days, email delivery mode. |
 | **Cycles / Completions / Email Log / Run Log** | System | Written by the script. They hold every cycle, completion, email and automation run. |
-| **Tests** | Reviewer | Results of **Recurring Ops → Run test cases 1–8**. |
+| **Tests** | Reviewer | Results of **Recurring Ops → Run the test cases**. |
 
 ## Demo the 8 test cases in the Sheet
 
@@ -44,7 +44,13 @@ Setup does the following:
 | 7 · SLA timing | Shown on the **How it works** tab. Times can be changed in **Settings**. |
 | 8 · No duplicates | Run **Run automation now** several times. The toast says "nothing new" and the Email Log and Cycles don't grow. |
 
-**Recurring Ops → Run test cases 1–8** runs all the tests automatically (these 8 plus 2 extra) and writes 78 checks to the **Tests** tab. They run on a separate copy of the data, so your live data isn't touched.
+**Recurring Ops → Run the test cases** runs all the tests automatically (these 8 plus 2 extra) and writes 78 checks to the **Tests** tab. They run on a separate copy of the data, so your live data isn't touched.
+
+## The public demo
+
+**Recurring Ops → ▶ Start / restart the demo** fills the Sheet with made-up people and a 4-day history, sets email to `Simulate`, and adds a **Start here** tab with a guided tour. **■ Stop background automation** removes the triggers.
+
+The public demo Sheet uses [`dist/appsscript.demo.json`](dist/appsscript.demo.json), which leaves out the permission to send email and limits the script to its own Sheet.
 
 ## Going live / real emails
 
@@ -65,6 +71,6 @@ This rebuilds `dist/RecurringOps.gs` after you edit `src/engine.js`, `src/seed.j
 npm run test:sheets
 ```
 
-This rebuilds the file and runs it against an in-memory mock of the Apps Script services. The mock covers setup, ticking Done, acknowledging, the demo clock, alerts and escalation, duplicate protection, real-email mode, Task Master edits and reset: 85 checks in total.
+This rebuilds the file and runs it against an in-memory mock of the Apps Script services. The mock covers setup, ticking Done, acknowledging, the demo clock, alerts and escalation, duplicate protection, real-email mode, Task Master edits and reset and the visitor demo: 98 checks in total.
 
 The mock is strict about range sizes. It also converts text that looks like a date or number into a date or number unless the cell is formatted as plain text, the way Sheets does. Even so, it is a stand-in: the first run in a real Sheet is the final check.

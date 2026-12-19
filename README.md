@@ -4,7 +4,7 @@
 
 ![Google Sheets](https://img.shields.io/badge/Google%20Sheets-automation-34A853?logo=googlesheets&logoColor=white)
 ![Google Apps Script](https://img.shields.io/badge/Google%20Apps%20Script-V8-4285F4?logo=google&logoColor=white)
-![Tests](https://img.shields.io/badge/tests-10%2F10%20%C2%B7%2085%20Sheet%20checks-brightgreen)
+![Tests](https://img.shields.io/badge/tests-10%2F10%20%C2%B7%2098%20Sheet%20checks-brightgreen)
 ![License](https://img.shields.io/badge/license-MIT-blue)
 
 Teams run on recurring work: daily updates, weekly reports, monthly portal tasks. The hard part is noticing what *didn't* happen. This Sheet covers the whole loop:
@@ -13,12 +13,20 @@ Teams run on recurring work: daily updates, weekly reports, monthly portal tasks
 
 There is no server to run and no app to install. You need a Google account and one pasted script.
 
+## Try the demo (5 minutes)
+
+**[Make your own copy of the demo Sheet](https://docs.google.com/spreadsheets/d/1RU87GrbiXHU2WjaIId1Ze4XsTPfXqlm1dvfiliuEWJg/copy)** on a computer, then follow its **Start here** tab. You complete a task as an employee, acknowledge an alert as the manager, and fast-forward time to watch a missed task escalate.
+
+- Just looking, or on a phone? **[View the demo](https://docs.google.com/spreadsheets/d/1RU87GrbiXHU2WjaIId1Ze4XsTPfXqlm1dvfiliuEWJg/edit)**. The menu that runs it only appears on a computer.
+- Everyone in the demo is made up, and it never sends email: it does not ask for that permission. Messages go to its **Email Log** tab instead.
+- Google shows an "unverified" warning because the script in your copy belongs to you. It asks to work with that one Sheet, show its menus and run in the background.
+
 ## Set it up (about 5 minutes)
 
 1. Create a new Google Sheet and open **Extensions → Apps Script**.
 2. Replace the default code with the whole of [`sheets/dist/RecurringOps.gs`](sheets/dist/RecurringOps.gs) and save.
 3. Reload the Sheet and choose **Recurring Ops → Set up / repair (run this first)**. Authorize it when Google asks, then run it again.
-4. Optional: choose **Recurring Ops → Load showcase data** to fill every tab with a 4-day demo history.
+4. Optional: choose **Recurring Ops → ▶ Start / restart the demo** to fill every tab with a 4-day demo history and a guided tour.
 
 The [full guide](sheets/README.md) covers the authorization screen, time zone, going live with real emails, and a walkthrough of the tests.
 
@@ -63,7 +71,7 @@ The rules live in plain JavaScript files, which are bundled into one Apps Script
 
 ```
 npm test               # 10 test cases against the engine
-npm run test:sheets    # rebuild, then 85 checks against a mock of Apps Script
+npm run test:sheets    # rebuild, then 98 checks against a mock of Apps Script
 npm run build:sheets   # rebuild sheets/dist/RecurringOps.gs
 ```
 

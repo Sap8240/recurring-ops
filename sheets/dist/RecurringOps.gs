@@ -927,7 +927,7 @@ var E = OpsEngine;
 var OPS = {
   manager: 'Manager', tasks: 'Task Master', employees: 'Employees', settings: 'Settings',
   cycles: 'Cycles', completions: 'Completions', emails: 'Email Log', runs: 'Run Log',
-  tests: 'Tests', guide: 'How it works',
+  tests: 'Tests', guide: 'How it works', start: 'Start here',
 };
 var EMP_PREFIX = 'My Tasks · ';
 var FONT = 'Inter';
@@ -981,6 +981,9 @@ var TONE = {
 function onOpen() {
   var ui = SpreadsheetApp.getUi();
   ui.createMenu('Recurring Ops')
+    .addItem('▶ Start / restart the demo', 'menuStartDemo')
+    .addItem('■ Stop background automation', 'menuStopDemo')
+    .addSeparator()
     .addItem('Run automation now', 'menuRun')
     .addItem('Refresh reports', 'menuRefresh')
     .addSeparator()
@@ -990,7 +993,7 @@ function onOpen() {
       .addItem('Jump to next event', 'menuNextEvent')
       .addItem('Back to real time', 'menuRealTime'))
     .addSeparator()
-    .addItem('Run test cases 1–8', 'menuTests')
+    .addItem('Run the test cases', 'menuTests')
     .addSeparator()
     .addItem('Set up / repair (run this first)', 'setup')
     .addItem('Reset demo data', 'menuReset')
@@ -1094,9 +1097,49 @@ function menuShowcase() {
       ui.ButtonSet.YES_NO) === ui.Button.YES;
   }, true);
   if (!go) return;
+  var me = '';
+  try { me = Session.getEffectiveUser().getEmail(); } catch (err) { /* ignore */ }
+  loadShowcase_(me);
+  orderSheets_();
+  SpreadsheetApp.getActive().setActiveSheet(sheet_(OPS.manager));
+  toast_('Showcase loaded · clock at 12:15 · every status has data');
+}
+
+/** One click for a visitor: structure, triggers, a filled 4-day history, fake addresses, sending off. */
+function menuStartDemo() {
+  var emp = SpreadsheetApp.getActive().getSheetByName(OPS.employees);
+  var real = emp && emp.getLastRow() > 1 && emp.getRange(2, 3, emp.getLastRow() - 1, 1).getValues()
+    .some(function (r) { return r[0] && !/@example\.com$/i.test(String(r[0])); });
+  if (real) {
+    var go = ui_(function (ui) {
+      return ui.alert('Replace everything with the demo?',
+        'This Sheet has real email addresses. Starting the demo replaces the tasks, employees, cycles and logs with demo data and turns email sending off.',
+        ui.ButtonSet.YES_NO) === ui.Button.YES;
+    }, true);
+    if (!go) return;
+  }
+  toast_('Setting up the demo. This can take up to a minute…');
+  SpreadsheetApp.getActive().setSpreadsheetTimeZone(Session.getScriptTimeZone());
+  ensureStructure_();
+  setSetting_('Email delivery', 'Simulate');
+  loadShowcase_('');
+  renderTests_(OpsTests.runAll());
+  renderGuide_();
+  renderStart_();
+  installTriggers_();
+  orderSheets_();
+  SpreadsheetApp.getActive().setActiveSheet(sheet_(OPS.start));
+  toast_('✓ Demo ready. Continue with step 3 on this tab.');
+}
+
+function menuStopDemo() {
+  removeTriggers_();
+  toast_('Stopped. Nothing runs in the background now. “Start / restart the demo” or “Set up / repair” turns it back on.');
+}
+
+/** Fills the Sheet with the showcase history. With no owner address, everyone gets an @example.com one. */
+function loadShowcase_(me) {
   withLock_(function () {
-    var me = '';
-    try { me = Session.getEffectiveUser().getEmail(); } catch (err) { /* ignore */ }
     var tag = function (t) { return me ? me.replace('@', '+' + t + '@') : t + '@example.com'; };
     setSetting_('Manager email', tag('manager'));
     setSetting_('Leadership emails', tag('leadership'));
@@ -1124,9 +1167,6 @@ function menuShowcase() {
     setLastTick_(r.now);
     saveState_(state, r.now);
   });
-  orderSheets_();
-  SpreadsheetApp.getActive().setActiveSheet(sheet_(OPS.manager));
-  toast_('Showcase loaded · clock at 12:15 · every status has data');
 }
 
 function setSetting_(key, value) {
@@ -1195,6 +1235,7 @@ function onDone_(sh, row, e) {
       sh.getRange(row, 8).setValue(false);
       sh.getRange(row, 9).setValue('✗ ' + r.error).setFontColor(COL.bad).setWrap(true);
       sh.autoResizeRows(row, 1);
+      toast_('✗ ' + r.error);
       return;
     }
     state.completions[state.completions.length - 1].editor = editorEmail_(e);
@@ -1220,6 +1261,7 @@ function onAck_(sh, row) {
       sh.getRange(row, 9).setValue(false);
       sh.getRange(row, 10).setValue('✗ ' + r.error).setFontColor(COL.bad).setWrap(true);
       sh.autoResizeRows(row, 1);
+      toast_('✗ ' + r.error);
       return;
     }
     var c = state.cycles.filter(function (x) { return x.id === cycleId; })[0];
@@ -1243,6 +1285,7 @@ function onOwn_(sh, row, e) {
       sh.getRange(row, 11).setValue(false);
       sh.getRange(row, 10).setValue('✗ ' + r.error).setFontColor(COL.bad).setWrap(true);
       sh.autoResizeRows(row, 1);
+      toast_('✗ ' + r.error);
       return;
     }
     var c = state.cycles.filter(function (x) { return x.id === cycleId; })[0];
@@ -1251,12 +1294,16 @@ function onOwn_(sh, row, e) {
   });
 }
 
-function installTriggers_() {
-  var ss = SpreadsheetApp.getActive();
+function removeTriggers_() {
   ScriptApp.getProjectTriggers().forEach(function (t) {
     var fn = t.getHandlerFunction();
     if (fn === 'scheduledRun' || fn === 'handleEdit') ScriptApp.deleteTrigger(t);
   });
+}
+
+function installTriggers_() {
+  var ss = SpreadsheetApp.getActive();
+  removeTriggers_();
   ScriptApp.newTrigger('scheduledRun').timeBased().everyMinutes(15).create();
   ScriptApp.newTrigger('handleEdit').forSpreadsheet(ss).onEdit().create();
 }
@@ -1297,7 +1344,7 @@ function moveClock_(kind) {
     setLastTick_(to);
     saveState_(state, to);
     var mails = runs.reduce(function (n, r) { return n + r.emails.length; }, 0);
-    toast_('Clock → ' + E.fmt(to) + (mails ? ' · ' + mails + ' email(s) sent' : ''));
+    toast_('Clock → ' + E.fmt(to) + (mails ? ' · ' + mails + ' email(s) ' + (state._delivery === 'Send' ? 'sent' : 'logged, see Email Log') : ''));
   });
 }
 
@@ -1679,7 +1726,7 @@ function keep_(name, idCol, cols) {
 function renderEmployee_(state, now, v, emp) {
   var name = EMP_PREFIX + emp.id;
   var keep = keep_(name, 10, [6]);
-  var sh = prepReport_(name, [230, 100, 170, 150, 160, 280, 90, 60, 260, 40], COL.lime);
+  var sh = prepReport_(name, [180, 95, 145, 235, 135, 180, 80, 55, 230, 40], COL.lime);
   var P = new Painter(sh, 10);
   var mine = v.cycles.filter(function (c) { return c.assignee === emp.id && c.taskActive; });
   var act = mine.filter(function (c) { return c.status === 'open' || c.status === 'overdue'; }).sort(function (a, b) { return a.deadline - b.deadline; });
@@ -1728,7 +1775,7 @@ function renderEmployee_(state, now, v, emp) {
 
 function renderManager_(state, now, v) {
   var keep = keep_(OPS.manager, 12, [7, 8]);
-  var sh = prepReport_(OPS.manager, [170, 200, 160, 120, 190, 150, 220, 200, 100, 230, 190, 40], COL.ink);
+  var sh = prepReport_(OPS.manager, [155, 160, 125, 105, 145, 125, 200, 100, 110, 190, 190, 40], COL.ink);
   var P = new Painter(sh, 12);
   var S = state.settings;
   var cs = v.cycles.filter(function (c) { return c.taskActive; });
@@ -1829,6 +1876,39 @@ function renderTests_(res) {
   P.flush();
 }
 
+/** The visitor's tour. The steps match the showcase data exactly (clock at 12:15). */
+function renderStart_() {
+  var sh = prepReport_(OPS.start, [44, 860], '#138a4b');
+  var P = new Painter(sh, 2);
+  var step = function (n, title, lines) {
+    P.row([n, title], 'section');
+    lines.forEach(function (l) { P.wrap(P.row(['', l], 'body'), 2); });
+  };
+  P.row(['Try it yourself in 5 minutes'], 'title');
+  P.row(['A Google Sheet that reminds, alerts and escalates recurring tasks by itself. Everyone in it is made up.'], 'sub');
+  P.row(['Use a computer: the Google Sheets phone app does not show the menu.'], 'hint');
+  P.row([], 'gap');
+  step('1', 'Make your own copy', [
+    'File → Make a copy. Skip this if you already have your own copy. Nothing you do in it affects anyone else.']);
+  step('2', 'Start the demo', [
+    'Menu: Recurring Ops → ▶ Start / restart the demo. The menu appears a few seconds after the Sheet opens, to the right of Help.',
+    'Google asks for permission once. The script in your copy belongs to you, so Google calls it unverified: choose Advanced → Go to … (unsafe). If the demo does not start by itself after that, choose the menu item again.',
+    'The demo never sends email. Everything it would send is written to the Email Log tab.']);
+  step('3', 'Be the employee', [
+    'Open My Tasks · A. Next to Daily Operations Update, type any update in the yellow cell, then tick Done. The task closes and the next one is scheduled.',
+    'Open My Tasks · D. On the first Payment Reconciliation row, enter PAY-24127 and tick Done: it is rejected because that ticket was already used. On the same row, try PAY-30001 instead.']);
+  step('4', 'Be the manager', [
+    'Open Manager. On one row marked “Manager alerted”, pick an action and tick Acknowledge. Leave any other “Manager alerted” row alone.']);
+  step('5', 'Fast-forward time', [
+    'Menu: Recurring Ops → Demo clock → Jump to next event, until the message says an email was logged. The row nobody acknowledged is now Escalated, and the email is in the Email Log.']);
+  step('6', 'Try to make it repeat itself', [
+    'Menu: Recurring Ops → Run automation now, a few times. No alert is ever sent twice.']);
+  step('7', 'Finished?', [
+    'Menu: Recurring Ops → ■ Stop background automation, or just delete your copy. To use it with a real team, follow the setup guide on GitHub:']);
+  P.row(['', '=HYPERLINK("https://github.com/Sap8240/recurring-ops","github.com/Sap8240/recurring-ops")'], 'body');
+  P.flush();
+}
+
 function renderGuide_() {
   var sh = prepReport_(OPS.guide, [900], '#7a7a82');
   var P = new Painter(sh, 1);
@@ -1864,7 +1944,7 @@ function renderGuide_() {
     ['section', '5 · Demo & tests'],
     ['body', 'Recurring Ops → Demo clock fast-forwards time (+1 hour, +1 day, next event); every scheduled run in between is replayed at its exact time.'],
     ['body', 'Recurring Ops → Run automation now — press it repeatedly: later runs report “nothing new”.'],
-    ['body', 'Recurring Ops → Run test cases 1–8 — writes the results to the Tests tab.'],
+    ['body', 'Recurring Ops → Run the test cases — writes the results to the Tests tab.'],
     ['body', 'Recurring Ops → Reset demo data — clean day starting 09:00. “Back to real time” returns to the live clock.'],
     ['gap', ''],
     ['section', '6 · Going live'],
@@ -1984,7 +2064,7 @@ function dataSheet_(name, headers, widths) {
 function orderSheets_() {
   var ss = SpreadsheetApp.getActive();
   var emps = ss.getSheets().map(function (s) { return s.getName(); }).filter(function (n) { return n.indexOf(EMP_PREFIX) === 0; }).sort();
-  var order = [OPS.guide, OPS.manager].concat(emps, [OPS.tasks, OPS.employees, OPS.settings, OPS.cycles, OPS.completions, OPS.emails, OPS.runs, OPS.tests]);
+  var order = [OPS.start, OPS.guide, OPS.manager].concat(emps, [OPS.tasks, OPS.employees, OPS.settings, OPS.cycles, OPS.completions, OPS.emails, OPS.runs, OPS.tests]);
   var pos = 1;
   order.forEach(function (n) {
     var sh = ss.getSheetByName(n);
